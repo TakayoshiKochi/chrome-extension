@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
-function setup(saved) {
-  let now = 1000000;
+function setup(saved, startAt = 1000000) {
+  let now = startAt;
   const data = saved ? { timer: structuredClone(saved) } : {};
   const alarms = new Map();
   const notifications = [];
@@ -17,7 +17,11 @@ function setup(saved) {
     notifications: { async create(...args) { notifications.push(args); } },
     runtime: { id: 'test', onMessage: event(), onStartup: event(), onInstalled: event() }
   };
-  const context = vm.createContext({ chrome, console, Date: { now: () => now } });
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return now; }
+  }
+  const context = vm.createContext({ chrome, console, Date: Clock });
   vm.runInContext(fs.readFileSync(`${__dirname}/background.js`, 'utf8'), context);
   return { run: message => context.dispatch(message), advance: ms => { now += ms; }, alarms, notifications, data, badge: () => badge };
 }
@@ -37,6 +41,47 @@ test('start, pause, resume and reset retain the correct remaining time', async (
   state = await app.run({ type: 'reset' });
   assert.equal(state.remaining, 1500000);
   assert.equal(state.status, 'idle');
+});
+test('daily counts reset at local midnight while retaining the last seven calendar days', async () => {
+  const app = setup(undefined, new Date(2026, 9, 24, 23, 30).getTime());
+  await app.run({ type: 'start' });
+  app.advance(25 * 60000);
+  let state = await app.run();
+  assert.equal(state.completed, 1);
+  assert.equal(state.history['2026-10-24'], 1);
+  app.advance(5 * 60000);
+  state = await app.run();
+  assert.equal(state.completed, 0);
+  assert.equal(state.completedDate, '2026-10-25');
+  assert.equal(state.history['2026-10-24'], 1);
+  assert.equal(Object.keys(state.history).length, 7);
+  app.advance(6 * 86400000);
+  state = await app.run();
+  assert.equal(state.history['2026-10-24'], undefined);
+  assert.equal(Object.keys(state.history).length, 7);
+});
+test('delayed completion belongs to the scheduled finish date, including across midnight', async () => {
+  const app = setup(undefined, new Date(2026, 9, 24, 23, 30).getTime());
+  await app.run({ type: 'start' });
+  app.advance(60 * 60000);
+  let state = await app.run();
+  assert.equal(state.completed, 0);
+  assert.equal(state.history['2026-10-24'], 1);
+  await app.run();
+  assert.equal(app.notifications.length, 1);
+  await app.run({ type: 'start' });
+  app.advance(25 * 60000);
+  state = await app.run();
+  assert.equal(state.completed, 1);
+  assert.equal(state.history['2026-10-25'], 1);
+});
+test('undated legacy totals are preserved separately instead of attributed to today', async () => {
+  const app = setup({ mode: 'focus', duration: 1500000, remaining: 1500000, status: 'idle', endAt: null, completed: 42 });
+  let state = await app.run();
+  assert.equal(state.completed, 0);
+  assert.equal(state.legacyCompleted, 42);
+  state = await app.run();
+  assert.equal(state.legacyCompleted, 42);
 });
 test('a restarted worker restores alarms and completes an overdue timer only once', async () => {
   const original = setup();

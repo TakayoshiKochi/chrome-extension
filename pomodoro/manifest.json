@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pomodoro — Visual Bar Timer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "トマトと目盛りバーで、集中と休憩の時間を見える化。",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "alarms", "notifications"],

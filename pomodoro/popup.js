@@ -1,5 +1,10 @@
 let state;
 let busy = false;
+let historySignature;
+function todayKey() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
 const $ = id => document.getElementById(id);
 const fills = Array.from({ length: 30 }, () => {
   const segment = document.createElement('div'); segment.className = 'segment';
@@ -23,6 +28,25 @@ function render() {
   $('toggle').disabled = busy; $('reset').disabled = busy;
   $('hint').textContent = state.status === 'done' ? (state.mode === 'focus' ? 'おつかれさまでした。休憩を選んでひと息。' : '次の集中に向けて、準備できました。') : state.status === 'paused' ? '自分のペースで、つづけよう。' : state.mode === 'focus' ? 'ひとつのことに、集中しよう。' : '画面から目を離して、ひと休み。';
   $('completed').textContent = state.completed;
+  const signature = JSON.stringify([state.completedDate, state.history]);
+  if (signature !== historySignature) {
+    historySignature = signature;
+    const days = Object.entries(state.history || {});
+    const max = Math.max(1, ...days.map(([, count]) => count));
+    $('history-days').replaceChildren(...days.map(([date, count]) => {
+      const item = document.createElement('li');
+      const today = date === state.completedDate;
+      if (today) item.className = 'today';
+      const label = `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
+      item.setAttribute('aria-label', `${label}${today ? ' 今日' : ''}: ${count}回`);
+      const value = document.createElement('span'); value.className = 'day-count'; value.textContent = count;
+      const track = document.createElement('div'); track.className = 'day-track'; track.setAttribute('aria-hidden', 'true');
+      const bar = document.createElement('div'); bar.className = 'day-bar'; bar.style.height = `${count / max * 100}%`; track.append(bar);
+      const caption = document.createElement('span'); caption.className = 'day-label'; caption.textContent = today ? '今日' : label;
+      item.append(value, track, caption); return item;
+    }));
+    $('week-total').textContent = `合計 ${days.reduce((sum, [, count]) => sum + count, 0)} 回`;
+  }
   document.querySelectorAll('[data-mode]').forEach(button => { button.setAttribute('aria-pressed', button.dataset.mode === state.mode); button.disabled = busy; });
   const minutes = state.duration / 60000;
   $('quarter').textContent = minutes / 4; $('half').textContent = minutes / 2; $('three-quarter').textContent = minutes * .75; $('end').textContent = `${minutes} min`;
@@ -41,5 +65,5 @@ $('toggle').addEventListener('click', () => command(state.status === 'running' ?
 $('reset').addEventListener('click', () => command('reset'));
 document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => command('mode', { mode: button.dataset.mode })));
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.timer) { state = changes.timer.newValue; render(); } });
-setInterval(() => { render(); if (state?.status === 'running' && state.endAt <= Date.now()) void command('get'); }, 200);
+setInterval(() => { render(); if (state && (state.completedDate !== todayKey() || (state.status === 'running' && state.endAt <= Date.now()))) void command('get'); }, 200);
 void command('get');

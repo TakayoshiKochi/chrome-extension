@@ -3,6 +3,26 @@ const LABELS = { focus: '集中', short: '短い休憩', long: '長い休憩' };
 const initial = () => ({ mode: 'focus', duration: 1500000, remaining: 1500000, endAt: null, status: 'idle', completed: 0 });
 let queue = Promise.resolve();
 
+// Calendar days follow the device's local timezone, including DST changes.
+function dayKey(timestamp = Date.now()) {
+  const date = new Date(timestamp);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function dailyState(state) {
+  const today = dayKey();
+  const history = {};
+  for (let offset = 6; offset >= 0; offset--) {
+    const date = new Date(Date.now());
+    date.setDate(date.getDate() - offset);
+    const key = dayKey(date.getTime());
+    history[key] = state.history?.[key] || 0;
+  }
+  // Older cumulative counts have no completion dates; retain them separately.
+  const legacyCompleted = state.legacyCompleted ?? (state.history ? 0 : state.completed || 0);
+  return { ...state, history, completedDate: today, completed: history[today], legacyCompleted };
+}
+
 async function updateBadge(state) {
   const remaining = state.status === 'running' ? Math.max(0, state.endAt - Date.now()) : state.remaining;
   const text = state.status === 'done' ? '✓' : state.status === 'idle' ? '' : String(Math.ceil(remaining / 60000));
@@ -12,8 +32,11 @@ async function updateBadge(state) {
 }
 
 async function synchronize(state) {
+  state = dailyState(state);
   if (state.status === 'running' && state.endAt <= Date.now()) {
-    state = { ...state, remaining: 0, endAt: null, status: 'done', completed: state.completed + (state.mode === 'focus' ? 1 : 0) };
+    const finishedDay = dayKey(state.endAt);
+    if (state.mode === 'focus' && Object.hasOwn(state.history, finishedDay)) state.history[finishedDay]++;
+    state = { ...state, remaining: 0, endAt: null, status: 'done', completed: state.history[state.completedDate] };
     await chrome.storage.local.set({ timer: state });
     await chrome.alarms.clear('finish');
     await chrome.alarms.clear('badge');

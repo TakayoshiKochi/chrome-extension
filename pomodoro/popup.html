@@ -15,7 +15,11 @@
     <div class="controls"><button id="toggle" class="primary" disabled>はじめる <span>▶</span></button><button id="reset" aria-label="タイマーをリセット" title="リセット" disabled>↺</button></div>
     <p id="hint" aria-live="polite">ひとつのことに、集中しよう。</p>
   </main>
-  <footer><span><i></i> <span id="completed">0</span> 回の集中を完了</span><span>ひと息ずつ、前へ。</span></footer>
+  <footer><span><i></i> 今日 <span id="completed">0</span> 回の集中を完了</span><span>ひと息ずつ、前へ。</span></footer>
+  <section class="history" aria-labelledby="history-title">
+    <div class="history-heading"><h2 id="history-title">最近7日間の集中</h2><span id="week-total">合計 0 回</span></div>
+    <ol id="history-days"></ol>
+  </section>
   <script src="popup.js"></script>
 </body>
 </html>
