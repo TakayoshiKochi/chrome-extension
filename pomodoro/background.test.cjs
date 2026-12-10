@@ -98,10 +98,20 @@ test('a restarted worker restores alarms and completes an overdue timer only onc
   assert.equal(restored.notifications.length, 1);
   assert.equal(restored.alarms.size, 0);
 });
-test('mode changes cancel the active timer and breaks do not count as focus sessions', async () => {
+test('mode changes are blocked while running and breaks do not count as focus sessions', async () => {
   const app = setup();
   await app.run({ type: 'start' });
-  let state = await app.run({ type: 'mode', mode: 'short' });
+  const started = await app.run();
+  await assert.rejects(app.run({ type: 'mode', mode: 'short' }), /Pause the timer/);
+  let state = await app.run();
+  assert.equal(state.mode, 'focus');
+  assert.equal(state.status, 'running');
+  assert.equal(state.endAt, started.endAt);
+  assert.equal(app.alarms.get('finish').when, started.endAt);
+
+  state = await app.run({ type: 'pause' });
+  assert.equal(state.status, 'paused');
+  state = await app.run({ type: 'mode', mode: 'short' });
   assert.equal(state.duration, 300000);
   assert.equal(state.status, 'idle');
   assert.equal(app.alarms.size, 0);

@@ -12,12 +12,23 @@
       .toLowerCase();
   }
 
+  function isSlackFileOpenUrl() {
+    try {
+      const url = new URL(location.href);
+      const isSlackHost = url.hostname === 'slack.com' || url.hostname.endsWith('.slack.com');
+      const isFilePermalink = /^\/files\/[^/]+\/[^/]+(?:\/|$)/.test(url.pathname);
+      return url.protocol === 'https:' && isSlackHost && isFilePermalink && Boolean(url.searchParams.get('origin_channel'));
+    } catch {
+      return false;
+    }
+  }
+
   function closeIfRedirectNoticeIsVisible() {
     scanTimer = undefined;
     if (closeRequested || !document.body) return;
 
     const visibleText = normalize(document.body.innerText || '');
-    if (!visibleText.includes(REDIRECT_NOTICE)) return;
+    if (!visibleText.includes(REDIRECT_NOTICE) && !isSlackFileOpenUrl()) return;
 
     closeRequested = true;
     observer.disconnect();

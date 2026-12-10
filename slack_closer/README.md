@@ -12,10 +12,10 @@ A small Manifest V3 Chrome extension that closes the originating tab when it nav
 
 Click the extension icon to choose a mode:
 
-- **Desktop app** (default): close the originating tab when Slack displays **“We’ve redirected you to the desktop app.”** or begins a `slack:` protocol handoff.
-- **Browser**: leave the tab open after the handoff notice. Slack may still launch its desktop app; this setting controls whether Slack Closer closes the tab, not Slack’s own app-launch behavior.
+- **Desktop app** (default): close the originating tab when Slack displays **“We’ve redirected you to the desktop app.”**, begins a `slack:` protocol handoff, or opens a file permalink carrying Slack's `origin_channel` context (for example, `/files/<user>/<file>/...?origin_channel=<channel>`).
+- **Browser**: leave the tab open after the handoff or file-permalink signal. Slack may still launch its desktop app; this setting controls whether Slack Closer closes the tab, not Slack’s own app-launch behavior.
 
-The preference is saved locally with `chrome.storage`. A content script watches `https://*.slack.com/*` and `https://slack.com/*` for the notice. `webNavigation` is used to detect direct `slack:` protocol handoffs. The original icon artwork is in `assets/slack-closer.svg`, with PNG sizes used by Chrome.
+The preference is saved locally with `chrome.storage`. A content script watches `https://*.slack.com/*` and `https://slack.com/*` for the notice and qualifying file permalinks. `webNavigation` is used to detect direct `slack:` protocol handoffs. The original icon artwork is in `assets/slack-closer.svg`, with PNG sizes used by Chrome.
 
 ## Test
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Slack Closer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Closes a tab when it hands off a link to the Slack desktop app.",
   "permissions": ["storage", "webNavigation"],
   "background": {

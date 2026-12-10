@@ -26,7 +26,7 @@ function render() {
   $('toggle').replaceChildren(document.createTextNode(state.status === 'running' ? '一時停止' : state.status === 'paused' ? 'つづける' : state.status === 'done' ? 'もう一度' : 'はじめる'));
   const symbol = document.createElement('span'); symbol.textContent = state.status === 'running' ? 'Ⅱ' : '▶'; $('toggle').append(symbol);
   $('toggle').disabled = busy; $('reset').disabled = busy;
-  $('hint').textContent = state.status === 'done' ? (state.mode === 'focus' ? 'おつかれさまでした。休憩を選んでひと息。' : '次の集中に向けて、準備できました。') : state.status === 'paused' ? '自分のペースで、つづけよう。' : state.mode === 'focus' ? 'ひとつのことに、集中しよう。' : '画面から目を離して、ひと休み。';
+  $('hint').textContent = state.status === 'done' ? (state.mode === 'focus' ? 'おつかれさまでした。休憩を選んでひと息。' : '次の集中に向けて、準備できました。') : state.status === 'running' ? 'モードを変更するには、タイマーを一時停止してください。' : state.status === 'paused' ? '自分のペースで、つづけよう。' : state.mode === 'focus' ? 'ひとつのことに、集中しよう。' : '画面から目を離して、ひと休み。';
   $('completed').textContent = state.completed;
   const signature = JSON.stringify([state.completedDate, state.history]);
   if (signature !== historySignature) {
@@ -47,7 +47,7 @@ function render() {
     }));
     $('week-total').textContent = `合計 ${days.reduce((sum, [, count]) => sum + count, 0)} 回`;
   }
-  document.querySelectorAll('[data-mode]').forEach(button => { button.setAttribute('aria-pressed', button.dataset.mode === state.mode); button.disabled = busy; });
+  document.querySelectorAll('[data-mode]').forEach(button => { button.setAttribute('aria-pressed', button.dataset.mode === state.mode); button.disabled = busy || state.status === 'running'; });
   const minutes = state.duration / 60000;
   $('quarter').textContent = minutes / 4; $('half').textContent = minutes / 2; $('three-quarter').textContent = minutes * .75; $('end').textContent = `${minutes} min`;
 }

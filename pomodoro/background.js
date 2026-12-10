@@ -63,6 +63,7 @@ async function handle(message = { type: 'get' }) {
     case 'reset': state = { ...state, remaining: state.duration, endAt: null, status: 'idle' }; break;
     case 'mode':
       if (!Object.hasOwn(DURATIONS, message.mode)) throw new Error('Unknown mode');
+      if (state.status === 'running') throw new Error('Pause the timer before changing modes');
       state = { ...state, mode: message.mode, duration: DURATIONS[message.mode] * 60000, remaining: DURATIONS[message.mode] * 60000, endAt: null, status: 'idle' };
       break;
     case 'get': break;
